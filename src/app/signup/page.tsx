@@ -75,9 +75,9 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-dvh overflow-hidden">
+    <div className="flex h-dvh overflow-hidden">
       {/* Brand panel */}
-      <div className="hidden lg:flex lg:w-5/12 sticky top-0 h-screen overflow-hidden items-center bg-primary p-12">
+      <div className="hidden lg:flex lg:w-5/12 h-full overflow-hidden items-center bg-primary p-12">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.08)_0%,transparent_60%)]" />
 
         <div className="relative z-10 text-primary-foreground">
@@ -113,7 +113,7 @@ export default function SignupPage() {
       </div>
 
       {/* Form panel */}
-      <div className="flex w-full items-start justify-center overflow-y-auto px-6 py-10 lg:w-7/12 min-h-screen">
+      <div className="flex w-full items-start justify-center overflow-y-auto px-6 py-10 lg:w-7/12 h-full">
         <div className="w-full max-w-lg">
           {/* Mobile logo */}
           <div className="mb-6 flex items-center gap-2 lg:hidden">
