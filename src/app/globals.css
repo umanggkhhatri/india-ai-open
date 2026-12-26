@@ -19,37 +19,37 @@
 }
 
 :root {
-  --background: #fafaf9;
-  --foreground: #1c1917;
-  --primary: #ea580c;
-  --primary-foreground: #ffffff;
-  --muted: #f5f5f4;
-  --muted-foreground: #78716c;
-  --accent: #fff7ed;
-  --accent-foreground: #9a3412;
-  --border: #e7e5e4;
-  --card: #ffffff;
-  --card-foreground: #1c1917;
-  --destructive: #dc2626;
-  --ring: #ea580c;
+  --background: #FAFAF8;
+  --foreground: #18181B;
+  --primary: #E8590C;
+  --primary-foreground: #FFFFFF;
+  --muted: #F4F4F5;
+  --muted-foreground: #71717A;
+  --accent: #FFF7ED;
+  --accent-foreground: #9A3412;
+  --border: #E4E4E7;
+  --card: #FFFFFF;
+  --card-foreground: #18181B;
+  --destructive: #DC2626;
+  --ring: #E8590C;
   --radius: 0.75rem;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0c0a09;
-    --foreground: #fafaf9;
-    --primary: #fb923c;
-    --primary-foreground: #1c1917;
-    --muted: #1c1917;
-    --muted-foreground: #a8a29e;
-    --accent: #292524;
-    --accent-foreground: #fed7aa;
-    --border: #292524;
-    --card: #1c1917;
-    --card-foreground: #fafaf9;
-    --destructive: #ef4444;
-    --ring: #fb923c;
+    --background: #09090B;
+    --foreground: #FAFAFA;
+    --primary: #FB923C;
+    --primary-foreground: #18181B;
+    --muted: #18181B;
+    --muted-foreground: #A1A1AA;
+    --accent: #1C1917;
+    --accent-foreground: #FDBA74;
+    --border: #27272A;
+    --card: #18181B;
+    --card-foreground: #FAFAFA;
+    --destructive: #EF4444;
+    --ring: #FB923C;
   }
 }
 
@@ -57,12 +57,23 @@
   border-color: var(--border);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+::selection {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+/* Scrollbar */
 .scrollbar-thin::-webkit-scrollbar {
   width: 4px;
 }
@@ -76,8 +87,9 @@ body {
   border-radius: 2px;
 }
 
+/* Animations */
 @keyframes fade-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -85,13 +97,40 @@ body {
   animation: fade-in 0.3s ease-out forwards;
 }
 
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.35s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
 @keyframes slide-in-right {
-  from { opacity: 0; transform: translateX(16px); }
+  from { opacity: 0; transform: translateX(20px); }
   to { opacity: 1; transform: translateX(0); }
 }
 
 .animate-slide-in-right {
   animation: slide-in-right 0.3s ease-out forwards;
+}
+
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.animate-slide-in-left {
+  animation: slide-in-left 0.3s ease-out forwards;
+}
+
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.animate-scale-in {
+  animation: scale-in 0.2s ease-out forwards;
 }
 
 @keyframes pulse-dot {
@@ -105,3 +144,13 @@ body {
 
 .typing-dot:nth-child(2) { animation-delay: 0.2s; }
 .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes cart-badge {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.animate-cart-badge {
+  animation: cart-badge 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
