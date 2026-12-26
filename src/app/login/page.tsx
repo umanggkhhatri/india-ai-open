@@ -33,7 +33,7 @@ export default function LoginPage() {
   return (
     <div className="flex h-dvh overflow-hidden">
       {/* Brand panel */}
-      <div className="hidden lg:flex lg:w-5/12 h-full overflow-hidden items-center justify-center bg-primary p-12">
+      <div className="hidden lg:flex lg:w-5/12 h-full overflow-hidden items-center justify-center bg-primary p-12 relative">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.08)_0%,transparent_60%)]" />
         <div className="relative z-10 text-primary-foreground">
           <div className="mb-6 flex items-center gap-2.5">

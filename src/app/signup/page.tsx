@@ -62,11 +62,13 @@ export default function SignupPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!diet) { setError("Please select a dietary preference."); return; }
+    if (!city) { setError("Please select your city."); return; }
     setError("");
     setLoading(true);
     try {
       await signup({ name, email, password, city, diet, allergens, address });
-      router.push("/");
+      router.push("/chat");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Signup failed");
     } finally {
@@ -77,7 +79,7 @@ export default function SignupPage() {
   return (
     <div className="flex h-dvh overflow-hidden">
       {/* Brand panel */}
-      <div className="hidden lg:flex lg:w-5/12 h-full overflow-hidden items-center bg-primary p-12">
+      <div className="hidden lg:flex lg:w-5/12 h-full overflow-hidden items-center bg-primary p-12 relative">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.08)_0%,transparent_60%)]" />
 
         <div className="relative z-10 text-primary-foreground">
