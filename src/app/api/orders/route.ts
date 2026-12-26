@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { queryOne, queryMany, batchRun } from "@/lib/db";
 import { getUserFromRequest } from "@/lib/auth";
 import { generateId } from "@/lib/utils";
 
@@ -9,12 +9,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const db = getDb();
-  const orders = db
-    .prepare(
-      "SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC",
-    )
-    .all(user.id) as Array<Record<string, unknown>>;
+  const orders = await queryMany<Record<string, unknown>>(
+    "SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC",
+    [user.id],
+  );
 
   const parsed = orders.map((o) => ({
     ...o,
@@ -41,11 +39,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-
-    const confirmation = db
-      .prepare("SELECT * FROM order_confirmations WHERE id = ?")
-      .get(confirmation_id) as Record<string, unknown> | undefined;
+    const confirmation = await queryOne<Record<string, unknown>>(
+      "SELECT * FROM order_confirmations WHERE id = ?",
+      [confirmation_id],
+    );
 
     if (!confirmation) {
       return NextResponse.json(
@@ -76,44 +73,48 @@ export async function POST(request: Request) {
     }
 
     const orderId = generateId();
-    const items = JSON.parse(confirmation.cart_snapshot as string);
+    const items = JSON.parse(confirmation.cart_snapshot as string) as Array<{ dish_id: string }>;
 
-    const placeOrder = db.transaction(() => {
-      db.prepare(
-        `INSERT INTO orders (id, user_id, confirmation_id, total, items, delivery_address)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-      ).run(
-        orderId,
-        user.id,
-        confirmation_id,
-        confirmation.total,
-        confirmation.cart_snapshot,
-        user.address,
-      );
+    const historyStmts = items.map((item) => ({
+      sql: `INSERT INTO order_history (id, user_id, dish_id, restaurant_id)
+            VALUES (?, ?, ?, (SELECT restaurant_id FROM dishes WHERE id = ?))`,
+      args: [generateId(), user.id, item.dish_id, item.dish_id] as (string | number | null)[],
+    }));
 
-      db.prepare(
-        "UPDATE order_confirmations SET used = 1 WHERE id = ?",
-      ).run(confirmation_id);
+    await batchRun([
+      {
+        sql: `INSERT INTO orders (id, user_id, confirmation_id, total, items, delivery_address)
+              VALUES (?, ?, ?, ?, ?, ?)`,
+        args: [
+          orderId,
+          user.id,
+          confirmation_id,
+          confirmation.total as number,
+          confirmation.cart_snapshot as string,
+          user.address,
+        ],
+      },
+      {
+        sql: "UPDATE order_confirmations SET used = 1 WHERE id = ?",
+        args: [confirmation_id],
+      },
+      ...historyStmts,
+      {
+        sql: "DELETE FROM cart_items WHERE user_id = ?",
+        args: [user.id],
+      },
+    ]);
 
-      for (const item of items) {
-        db.prepare(
-          `INSERT INTO order_history (id, user_id, dish_id, restaurant_id)
-           VALUES (?, ?, ?, (SELECT restaurant_id FROM dishes WHERE id = ?))`,
-        ).run(generateId(), user.id, item.dish_id, item.dish_id);
-      }
-
-      db.prepare("DELETE FROM cart_items WHERE user_id = ?").run(user.id);
-    });
-
-    placeOrder();
-
-    const order = db.prepare("SELECT * FROM orders WHERE id = ?").get(orderId) as Record<string, unknown>;
+    const order = await queryOne<Record<string, unknown>>(
+      "SELECT * FROM orders WHERE id = ?",
+      [orderId],
+    );
 
     return NextResponse.json(
       {
         order: {
           ...order,
-          items: order.items ? JSON.parse(order.items as string) : [],
+          items: order?.items ? JSON.parse(order.items as string) : [],
         },
       },
       { status: 201 },

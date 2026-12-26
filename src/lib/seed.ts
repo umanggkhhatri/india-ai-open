@@ -1,21 +1,14 @@
-import { getDb, seedDatabase } from "./db";
+import { initDb, seedDatabase } from "./db";
 
-let seeded = false;
+let initialized = false;
 
-export function ensureSeeded() {
-  if (seeded) return;
-
+export async function ensureSeeded(): Promise<void> {
+  if (initialized) return;
   try {
-    const db = getDb();
-    const row = db.prepare("SELECT COUNT(*) as count FROM restaurants").get() as
-      | { count: number }
-      | undefined;
-
-    if (!row || row.count === 0) {
-      seedDatabase();
-    }
-    seeded = true;
+    await initDb();
+    await seedDatabase();
+    initialized = true;
   } catch (err) {
-    console.warn("ensureSeeded: could not seed database:", (err as Error).message);
+    console.warn("ensureSeeded:", (err as Error).message);
   }
 }

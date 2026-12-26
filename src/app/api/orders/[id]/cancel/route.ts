@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { queryOne, run } from "@/lib/db";
 import { getUserFromRequest } from "@/lib/auth";
 
 const CANCELLABLE_STATUSES = new Set(["PLACED", "ACCEPTED"]);
@@ -14,11 +14,11 @@ export async function POST(
   }
 
   const { id } = await params;
-  const db = getDb();
 
-  const order = db
-    .prepare("SELECT * FROM orders WHERE id = ? AND user_id = ?")
-    .get(id, user.id) as Record<string, unknown> | undefined;
+  const order = await queryOne<Record<string, unknown>>(
+    "SELECT * FROM orders WHERE id = ? AND user_id = ?",
+    [id, user.id],
+  );
 
   if (!order) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
@@ -31,9 +31,10 @@ export async function POST(
     );
   }
 
-  db.prepare(
+  await run(
     "UPDATE orders SET status = 'CANCELLED', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-  ).run(id);
+    [id],
+  );
 
   return NextResponse.json({ success: true, status: "CANCELLED" });
 }

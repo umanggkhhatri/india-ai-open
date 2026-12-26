@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { queryOne } from "@/lib/db";
 import { verifyPassword, signToken } from "@/lib/auth";
 
 export async function POST(request: Request) {
@@ -14,10 +14,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-    const row = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as
-      | Record<string, unknown>
-      | undefined;
+    const row = await queryOne<Record<string, unknown>>("SELECT * FROM users WHERE email = ?", [email]);
 
     if (!row) {
       return NextResponse.json(

@@ -1,4 +1,4 @@
-import { getDb } from "@/lib/db";
+import { queryOne, queryMany, run, batchRun } from "@/lib/db";
 import { validateAddToCart, sanitizeRestaurantData, checkBudgetWarning } from "@/lib/guardrails";
 import { generateId, haversineDistance, estimateDeliveryEta } from "@/lib/utils";
 import type { User } from "@/lib/auth";
@@ -16,9 +16,8 @@ export async function searchRestaurants(
     search?: string;
   },
 ) {
-  const db = getDb();
   const conditions: string[] = [];
-  const params: unknown[] = [];
+  const params: (string | number)[] = [];
 
   const city = args.city ?? user.city;
   if (city) {
@@ -51,7 +50,7 @@ export async function searchRestaurants(
   }
   query += " ORDER BY r.rating DESC LIMIT 20";
 
-  const rows = db.prepare(query).all(...params) as Array<Record<string, unknown>>;
+  const rows = await queryMany<Record<string, unknown>>(query, params);
 
   return rows.map((r) => ({
     id: r.id,
@@ -79,18 +78,17 @@ export async function getMenu(
     exclude_allergens?: string[];
   },
 ) {
-  const db = getDb();
-
-  const restaurant = db
-    .prepare("SELECT * FROM restaurants WHERE id = ?")
-    .get(args.restaurant_id) as Record<string, unknown> | undefined;
+  const restaurant = await queryOne<Record<string, unknown>>(
+    "SELECT * FROM restaurants WHERE id = ?",
+    [args.restaurant_id],
+  );
 
   if (!restaurant) {
     return { error: "Restaurant not found" };
   }
 
   const conditions: string[] = ["restaurant_id = ?"];
-  const params: unknown[] = [args.restaurant_id];
+  const params: (string | number)[] = [args.restaurant_id];
 
   if (args.veg_only) {
     conditions.push("veg_type = 'veg'");
@@ -112,7 +110,7 @@ export async function getMenu(
   }
 
   const query = `SELECT * FROM dishes WHERE ${conditions.join(" AND ")} ORDER BY rating DESC`;
-  const rows = db.prepare(query).all(...params) as Array<Record<string, unknown>>;
+  const rows = await queryMany<Record<string, unknown>>(query, params);
 
   let dishes = rows.map((d) => {
     const allergens = d.allergens ? JSON.parse(d.allergens as string) : [];
@@ -152,20 +150,21 @@ export async function addToCart(
   user: User,
   args: { dish_id: string; quantity?: number },
 ) {
-  const db = getDb();
   const quantity = args.quantity ?? 1;
 
-  const dish = db
-    .prepare("SELECT * FROM dishes WHERE id = ?")
-    .get(args.dish_id) as Record<string, unknown> | undefined;
+  const dish = await queryOne<Record<string, unknown>>(
+    "SELECT * FROM dishes WHERE id = ?",
+    [args.dish_id],
+  );
 
   if (!dish) {
     return { success: false, error: "Dish not found" };
   }
 
-  const restaurant = db
-    .prepare("SELECT * FROM restaurants WHERE id = ?")
-    .get(dish.restaurant_id as string) as Record<string, unknown> | undefined;
+  const restaurant = await queryOne<Record<string, unknown>>(
+    "SELECT * FROM restaurants WHERE id = ?",
+    [dish.restaurant_id as string],
+  );
 
   if (!restaurant || !restaurant.is_open) {
     return { success: false, error: "Restaurant is currently closed" };
@@ -189,19 +188,21 @@ export async function addToCart(
     return { success: false, error: validation.reason };
   }
 
-  const existing = db
-    .prepare("SELECT * FROM cart_items WHERE user_id = ? AND dish_id = ?")
-    .get(user.id, args.dish_id) as Record<string, unknown> | undefined;
+  const existing = await queryOne<Record<string, unknown>>(
+    "SELECT * FROM cart_items WHERE user_id = ? AND dish_id = ?",
+    [user.id, args.dish_id],
+  );
 
   if (existing) {
-    db.prepare("UPDATE cart_items SET quantity = quantity + ? WHERE id = ?").run(
+    await run("UPDATE cart_items SET quantity = quantity + ? WHERE id = ?", [
       quantity,
-      existing.id,
-    );
+      existing.id as string,
+    ]);
   } else {
-    db.prepare(
+    await run(
       "INSERT INTO cart_items (id, user_id, dish_id, quantity) VALUES (?, ?, ?, ?)",
-    ).run(generateId(), user.id, args.dish_id, quantity);
+      [generateId(), user.id, args.dish_id, quantity],
+    );
   }
 
   return {
@@ -215,21 +216,19 @@ export async function addToCart(
 // ─── View Cart ─────────────────────────────────────────────────────────────────
 
 export async function viewCart(user: User, _args: Record<string, never>) {
-  const db = getDb();
-  const items = db
-    .prepare(
-      `SELECT ci.id, ci.dish_id, ci.quantity, d.name, d.price, d.veg_type,
-              d.restaurant_id, r.name AS restaurant_name
-       FROM cart_items ci
-       JOIN dishes d ON d.id = ci.dish_id
-       JOIN restaurants r ON r.id = d.restaurant_id
-       WHERE ci.user_id = ?`,
-    )
-    .all(user.id) as Array<Record<string, unknown>>;
+  const items = await queryMany<Record<string, unknown>>(
+    `SELECT ci.id, ci.dish_id, ci.quantity, d.name, d.price, d.veg_type,
+            d.restaurant_id, r.name AS restaurant_name
+     FROM cart_items ci
+     JOIN dishes d ON d.id = ci.dish_id
+     JOIN restaurants r ON r.id = d.restaurant_id
+     WHERE ci.user_id = ?`,
+    [user.id],
+  );
 
   let total = 0;
   const cartItems = items.map((item) => {
-    const subtotal = (item.price as number) * (item.quantity as number);
+    const subtotal = Number(item.price) * Number(item.quantity);
     total += subtotal;
     return {
       dish_id: item.dish_id,
@@ -248,18 +247,15 @@ export async function viewCart(user: User, _args: Record<string, never>) {
 // ─── Preview Order ─────────────────────────────────────────────────────────────
 
 export async function previewOrder(user: User, _args: Record<string, never>) {
-  const db = getDb();
-
-  const cartItems = db
-    .prepare(
-      `SELECT ci.dish_id, ci.quantity, d.name, d.price, d.prep_minutes,
-              d.restaurant_id, r.lat AS r_lat, r.lng AS r_lng
-       FROM cart_items ci
-       JOIN dishes d ON d.id = ci.dish_id
-       JOIN restaurants r ON r.id = d.restaurant_id
-       WHERE ci.user_id = ?`,
-    )
-    .all(user.id) as Array<Record<string, unknown>>;
+  const cartItems = await queryMany<Record<string, unknown>>(
+    `SELECT ci.dish_id, ci.quantity, d.name, d.price, d.prep_minutes,
+            d.restaurant_id, r.lat AS r_lat, r.lng AS r_lng
+     FROM cart_items ci
+     JOIN dishes d ON d.id = ci.dish_id
+     JOIN restaurants r ON r.id = d.restaurant_id
+     WHERE ci.user_id = ?`,
+    [user.id],
+  );
 
   if (cartItems.length === 0) {
     return { error: "Cart is empty" };
@@ -270,17 +266,17 @@ export async function previewOrder(user: User, _args: Record<string, never>) {
   let maxDistance = 0;
 
   const items = cartItems.map((item) => {
-    const subtotal = (item.price as number) * (item.quantity as number);
+    const subtotal = Number(item.price) * Number(item.quantity);
     total += subtotal;
 
-    const prep = item.prep_minutes as number;
+    const prep = Number(item.prep_minutes);
     if (prep > maxPrep) maxPrep = prep;
 
     const dist = haversineDistance(
       user.lat,
       user.lng,
-      item.r_lat as number,
-      item.r_lng as number,
+      Number(item.r_lat),
+      Number(item.r_lng),
     );
     if (dist > maxDistance) maxDistance = dist;
 
@@ -299,10 +295,11 @@ export async function previewOrder(user: User, _args: Record<string, never>) {
   const confirmationId = generateId();
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
 
-  db.prepare(
+  await run(
     `INSERT INTO order_confirmations (id, user_id, cart_snapshot, total, expires_at)
      VALUES (?, ?, ?, ?, ?)`,
-  ).run(confirmationId, user.id, JSON.stringify(items), total, expiresAt);
+    [confirmationId, user.id, JSON.stringify(items), total, expiresAt],
+  );
 
   return {
     confirmation_id: confirmationId,
@@ -320,11 +317,10 @@ export async function placeOrder(
   user: User,
   args: { confirmation_id: string },
 ) {
-  const db = getDb();
-
-  const confirmation = db
-    .prepare("SELECT * FROM order_confirmations WHERE id = ?")
-    .get(args.confirmation_id) as Record<string, unknown> | undefined;
+  const confirmation = await queryOne<Record<string, unknown>>(
+    "SELECT * FROM order_confirmations WHERE id = ?",
+    [args.confirmation_id],
+  );
 
   if (!confirmation) {
     return { success: false, error: "Confirmation not found. Call preview_order first." };
@@ -342,34 +338,33 @@ export async function placeOrder(
   const orderId = generateId();
   const items = JSON.parse(confirmation.cart_snapshot as string);
 
-  const execute = db.transaction(() => {
-    db.prepare(
-      `INSERT INTO orders (id, user_id, confirmation_id, total, items, delivery_address)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    ).run(
-      orderId,
-      user.id,
-      args.confirmation_id,
-      confirmation.total,
-      confirmation.cart_snapshot,
-      user.address,
-    );
-
-    db.prepare("UPDATE order_confirmations SET used = 1 WHERE id = ?").run(
-      args.confirmation_id,
-    );
-
-    for (const item of items) {
-      db.prepare(
-        `INSERT INTO order_history (id, user_id, dish_id, restaurant_id)
-         VALUES (?, ?, ?, (SELECT restaurant_id FROM dishes WHERE id = ?))`,
-      ).run(generateId(), user.id, item.dish_id, item.dish_id);
-    }
-
-    db.prepare("DELETE FROM cart_items WHERE user_id = ?").run(user.id);
-  });
-
-  execute();
+  await batchRun([
+    {
+      sql: `INSERT INTO orders (id, user_id, confirmation_id, total, items, delivery_address)
+            VALUES (?, ?, ?, ?, ?, ?)`,
+      args: [
+        orderId,
+        user.id,
+        args.confirmation_id,
+        confirmation.total as number,
+        confirmation.cart_snapshot as string,
+        user.address,
+      ],
+    },
+    {
+      sql: "UPDATE order_confirmations SET used = 1 WHERE id = ?",
+      args: [args.confirmation_id],
+    },
+    ...items.map((item: { dish_id: string }) => ({
+      sql: `INSERT INTO order_history (id, user_id, dish_id, restaurant_id)
+            VALUES (?, ?, ?, (SELECT restaurant_id FROM dishes WHERE id = ?))`,
+      args: [generateId(), user.id, item.dish_id, item.dish_id],
+    })),
+    {
+      sql: "DELETE FROM cart_items WHERE user_id = ?",
+      args: [user.id],
+    },
+  ]);
 
   return {
     success: true,
@@ -387,10 +382,10 @@ export async function trackOrder(
   user: User,
   args: { order_id: string },
 ) {
-  const db = getDb();
-  const order = db
-    .prepare("SELECT * FROM orders WHERE id = ? AND user_id = ?")
-    .get(args.order_id, user.id) as Record<string, unknown> | undefined;
+  const order = await queryOne<Record<string, unknown>>(
+    "SELECT * FROM orders WHERE id = ? AND user_id = ?",
+    [args.order_id, user.id],
+  );
 
   if (!order) {
     return { error: "Order not found" };
@@ -413,10 +408,10 @@ export async function cancelOrder(
   user: User,
   args: { order_id: string },
 ) {
-  const db = getDb();
-  const order = db
-    .prepare("SELECT * FROM orders WHERE id = ? AND user_id = ?")
-    .get(args.order_id, user.id) as Record<string, unknown> | undefined;
+  const order = await queryOne<Record<string, unknown>>(
+    "SELECT * FROM orders WHERE id = ? AND user_id = ?",
+    [args.order_id, user.id],
+  );
 
   if (!order) {
     return { success: false, error: "Order not found" };
@@ -430,9 +425,10 @@ export async function cancelOrder(
     };
   }
 
-  db.prepare(
+  await run(
     "UPDATE orders SET status = 'CANCELLED', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-  ).run(args.order_id);
+    [args.order_id],
+  );
 
   return { success: true, order_id: args.order_id, status: "CANCELLED" };
 }

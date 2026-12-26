@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { queryOne, run } from "@/lib/db";
 import { hashPassword, signToken } from "@/lib/auth";
 import { generateId } from "@/lib/utils";
 
@@ -15,9 +15,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-
-    const existing = db.prepare("SELECT id FROM users WHERE email = ?").get(email);
+    const existing = await queryOne<{ id: string }>("SELECT id FROM users WHERE email = ?", [email]);
     if (existing) {
       return NextResponse.json(
         { error: "Email already registered" },
@@ -28,20 +26,21 @@ export async function POST(request: Request) {
     const id = generateId();
     const passwordHash = await hashPassword(password);
 
-    db.prepare(
+    await run(
       `INSERT INTO users (id, email, password_hash, name, diet, allergens, city, address, lat, lng)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
-      id,
-      email,
-      passwordHash,
-      name,
-      diet ?? "nonveg",
-      JSON.stringify(allergens ?? []),
-      city ?? null,
-      address ?? null,
-      lat ?? null,
-      lng ?? null,
+      [
+        id,
+        email,
+        passwordHash,
+        name,
+        diet ?? "nonveg",
+        JSON.stringify(allergens ?? []),
+        city ?? null,
+        address ?? null,
+        lat ?? null,
+        lng ?? null,
+      ],
     );
 
     const token = signToken({ userId: id, email });

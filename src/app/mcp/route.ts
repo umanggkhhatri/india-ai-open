@@ -3,7 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { z } from "zod";
 import { NextRequest } from "next/server";
 import { extractBearerToken, verifyToken, type User } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { queryOne } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import {
   searchRestaurants,
@@ -22,19 +22,17 @@ const sessions = new Map<
   { transport: WebStandardStreamableHTTPServerTransport; server: McpServer }
 >();
 
-function authenticateRequest(request: NextRequest): User | null {
+async function authenticateRequest(request: NextRequest): Promise<User | null> {
   const token = extractBearerToken(request.headers.get("authorization"));
   if (!token) return null;
 
   const payload = verifyToken(token);
   if (!payload) return null;
 
-  const db = getDb();
-  const row = db
-    .prepare("SELECT * FROM users WHERE id = ?")
-    .get(payload.userId) as
-    | (Omit<User, "allergens"> & { allergens: string })
-    | undefined;
+  const row = await queryOne<Omit<User, "allergens"> & { allergens: string }>(
+    "SELECT * FROM users WHERE id = ?",
+    [payload.userId],
+  );
 
   if (!row) return null;
 
@@ -79,7 +77,7 @@ function createMcpServer(user: User): McpServer {
         .describe("Free-text search across name, cuisine, description"),
     },
     async (args) => {
-      const result = searchRestaurants(user, args);
+      const result = await searchRestaurants(user, args);
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
     }
   );
@@ -114,7 +112,7 @@ function createMcpServer(user: User): McpServer {
         .describe("Additional allergens to exclude beyond user profile"),
     },
     async (args) => {
-      const result = getMenu(user, args);
+      const result = await getMenu(user, args);
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
     }
   );
@@ -132,7 +130,7 @@ function createMcpServer(user: User): McpServer {
         .describe("Quantity to add (default 1)"),
     },
     async (args) => {
-      const result = addToCart(user, args);
+      const result = await addToCart(user, args);
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
     }
   );
@@ -142,7 +140,7 @@ function createMcpServer(user: User): McpServer {
     "View the current contents of the user's cart with item details, quantities, and totals.",
     {},
     async () => {
-      const result = viewCart(user, {} as Record<string, never>);
+      const result = await viewCart(user, {} as Record<string, never>);
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
     }
   );
@@ -152,7 +150,7 @@ function createMcpServer(user: User): McpServer {
     "Preview the order before placing it. Creates a confirmation token (valid 5 minutes) with total, ETA, and budget warnings.",
     {},
     async () => {
-      const result = previewOrder(user, {} as Record<string, never>);
+      const result = await previewOrder(user, {} as Record<string, never>);
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
     }
   );
@@ -166,7 +164,7 @@ function createMcpServer(user: User): McpServer {
         .describe("Confirmation ID from preview_order"),
     },
     async (args) => {
-      const result = placeOrder(user, args);
+      const result = await placeOrder(user, args);
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
     }
   );
@@ -178,7 +176,7 @@ function createMcpServer(user: User): McpServer {
       order_id: z.string().describe("Order ID to track"),
     },
     async (args) => {
-      const result = trackOrder(user, args);
+      const result = await trackOrder(user, args);
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
     }
   );
@@ -190,7 +188,7 @@ function createMcpServer(user: User): McpServer {
       order_id: z.string().describe("Order ID to cancel"),
     },
     async (args) => {
-      const result = cancelOrder(user, args);
+      const result = await cancelOrder(user, args);
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
     }
   );
@@ -244,7 +242,7 @@ async function handleSessionRequest(
 export async function POST(request: NextRequest): Promise<Response> {
   ensureSeeded();
 
-  const user = authenticateRequest(request);
+  const user = await authenticateRequest(request);
   if (!user) {
     return new Response(
       JSON.stringify({ error: "Unauthorized" }),
@@ -258,7 +256,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 export async function GET(request: NextRequest): Promise<Response> {
   ensureSeeded();
 
-  const user = authenticateRequest(request);
+  const user = await authenticateRequest(request);
   if (!user) {
     return new Response(
       JSON.stringify({ error: "Unauthorized" }),
@@ -283,7 +281,7 @@ export async function GET(request: NextRequest): Promise<Response> {
 }
 
 export async function DELETE(request: NextRequest): Promise<Response> {
-  const user = authenticateRequest(request);
+  const user = await authenticateRequest(request);
   if (!user) {
     return new Response(
       JSON.stringify({ error: "Unauthorized" }),

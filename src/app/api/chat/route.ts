@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 
   const { messages } = await request.json();
 
-  ensureSeeded();
+  await ensureSeeded();
 
   const result = streamText({
     model: google("gemini-2.0-flash"),

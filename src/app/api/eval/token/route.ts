@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { run } from "@/lib/db";
 import { hashPassword, signToken } from "@/lib/auth";
 import { generateId } from "@/lib/utils";
 import { ensureSeeded } from "@/lib/seed";
@@ -15,7 +15,7 @@ const CITY_COORDS: Record<string, { lat: number; lng: number }> = {
 
 export async function POST(request: Request) {
   try {
-    ensureSeeded();
+    await ensureSeeded();
 
     const body = await request.json();
     const { diet, allergens, city, budget } = body;
@@ -35,28 +35,28 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
     const id = generateId();
     const uuid = crypto.randomUUID();
     const email = `eval-${uuid}@twiggy.test`;
     const password = crypto.randomUUID();
     const passwordHash = await hashPassword(password);
 
-    db.prepare(
+    await run(
       `INSERT INTO users (id, email, password_hash, name, diet, allergens, city, address, lat, lng, default_budget)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
-      id,
-      email,
-      passwordHash,
-      "Eval User",
-      diet,
-      JSON.stringify(allergens ?? []),
-      city,
-      `${city} Center`,
-      coords.lat,
-      coords.lng,
-      budget ?? 500,
+      [
+        id,
+        email,
+        passwordHash,
+        "Eval User",
+        diet,
+        JSON.stringify(allergens ?? []),
+        city,
+        `${city} Center`,
+        coords.lat,
+        coords.lng,
+        budget ?? 500,
+      ],
     );
 
     const token = signToken({ userId: id, email });

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { queryOne, queryMany } from "@/lib/db";
 import { getUserFromRequest } from "@/lib/auth";
 import { checkDietCompatibility, checkAllergens } from "@/lib/guardrails";
 import { ensureSeeded } from "@/lib/seed";
@@ -9,7 +9,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    ensureSeeded();
+    await ensureSeeded();
 
     const { id: restaurantId } = await params;
     const user = await getUserFromRequest(request);
@@ -21,11 +21,10 @@ export async function GET(
     const jainFriendly = searchParams.get("jain_friendly");
     const maxSpice = searchParams.get("max_spice");
 
-    const db = getDb();
-
-    const restaurant = db
-      .prepare("SELECT * FROM restaurants WHERE id = ?")
-      .get(restaurantId);
+    const restaurant = await queryOne<Record<string, unknown>>(
+      "SELECT * FROM restaurants WHERE id = ?",
+      [restaurantId],
+    );
     if (!restaurant) {
       return NextResponse.json(
         { error: "Restaurant not found" },
@@ -34,7 +33,7 @@ export async function GET(
     }
 
     const conditions: string[] = ["restaurant_id = ?"];
-    const queryParams: unknown[] = [restaurantId];
+    const queryParams: (string | number)[] = [restaurantId];
 
     if (vegType) {
       conditions.push("veg_type = ?");
@@ -61,7 +60,7 @@ export async function GET(
     }
 
     const query = `SELECT * FROM dishes WHERE ${conditions.join(" AND ")} ORDER BY rating DESC`;
-    const rows = db.prepare(query).all(...queryParams) as Array<Record<string, unknown>>;
+    const rows = await queryMany<Record<string, unknown>>(query, queryParams);
 
     const dishes = rows.map((dish) => {
       const allergens = dish.allergens

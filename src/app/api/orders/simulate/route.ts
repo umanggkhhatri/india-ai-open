@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { queryOne, run } from "@/lib/db";
 
 const STATUS_PROGRESSION: Record<string, string> = {
   PLACED: "ACCEPTED",
@@ -20,11 +20,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-
-    const order = db
-      .prepare("SELECT * FROM orders WHERE id = ?")
-      .get(order_id) as Record<string, unknown> | undefined;
+    const order = await queryOne<Record<string, unknown>>(
+      "SELECT * FROM orders WHERE id = ?",
+      [order_id],
+    );
 
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
@@ -38,9 +37,10 @@ export async function POST(request: Request) {
       );
     }
 
-    db.prepare(
+    await run(
       "UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-    ).run(nextStatus, order_id);
+      [nextStatus, order_id],
+    );
 
     return NextResponse.json({
       order_id,

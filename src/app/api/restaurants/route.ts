@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { queryMany } from "@/lib/db";
 import { getUserFromRequest } from "@/lib/auth";
 import { sanitizeRestaurantData } from "@/lib/guardrails";
 import { ensureSeeded } from "@/lib/seed";
 
 export async function GET(request: Request) {
   try {
-    ensureSeeded();
+    await ensureSeeded();
 
     const user = await getUserFromRequest(request);
     const { searchParams } = new URL(request.url);
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     const search = searchParams.get("search");
 
     const conditions: string[] = [];
-    const params: unknown[] = [];
+    const params: (string | number)[] = [];
 
     if (city) {
       conditions.push("r.city = ?");
@@ -58,8 +58,7 @@ export async function GET(request: Request) {
 
     query += " ORDER BY r.rating DESC";
 
-    const db = getDb();
-    const restaurants = db.prepare(query).all(...params) as Array<Record<string, unknown>>;
+    const restaurants = await queryMany<Record<string, unknown>>(query, params);
 
     const sanitized = restaurants.map((r) => ({
       ...r,
