@@ -2,6 +2,8 @@
 
 > **India AI Open 2026, Round 2** — AI Engineer (Build)
 
+**🚀 Live:** https://india-ai-open-alpha.vercel.app
+
 Order food from 120+ restaurants across 6 Indian cities using natural language. Genie, the AI assistant, understands your diet, avoids your allergens, and handles the entire ordering flow through conversation.
 
 ## 🏗️ Architecture
@@ -70,6 +72,12 @@ The database seeds automatically on first request. Open [http://localhost:3000](
 ### Eval Token (for automated tests)
 
 ```bash
+# Production (use this for evaluation)
+curl -X POST https://india-ai-open-alpha.vercel.app/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+
+# Local development
 curl -X POST http://localhost:3000/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
@@ -90,7 +98,8 @@ curl -X POST http://localhost:3000/api/eval/token \
 
 ### MCP Server
 
-**Endpoint:** `/mcp` (Streamable HTTP)
+**Endpoint:** `https://india-ai-open-alpha.vercel.app/mcp` (Streamable HTTP, production)
+**Local:** `/mcp`
 **Auth:** Bearer token in Authorization header
 
 #### Getting a test token:
