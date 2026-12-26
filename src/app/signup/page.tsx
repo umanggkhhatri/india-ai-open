@@ -5,9 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
 import {
-  Sparkles,
   Leaf,
-  ArrowRight,
   ChevronDown,
   MapPin,
   Shield,
@@ -20,6 +18,7 @@ import {
   Lock,
   Mail,
   User,
+  Utensils,
 } from "lucide-react";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
@@ -78,36 +77,32 @@ export default function SignupPage() {
   return (
     <div className="flex min-h-dvh">
       {/* Brand panel */}
-      <div className="hidden lg:flex lg:w-5/12 relative overflow-hidden items-center justify-center bg-gradient-to-br from-primary via-orange-600 to-amber-500 dark:from-primary dark:via-orange-500 dark:to-amber-400">
-        <div className="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute -bottom-32 -right-32 h-[28rem] w-[28rem] rounded-full bg-white/10 blur-3xl" />
-        <div className="absolute bottom-20 left-10 h-40 w-40 rounded-full bg-white/5" />
+      <div className="hidden lg:flex lg:w-5/12 relative overflow-hidden items-end bg-primary p-12">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.08)_0%,transparent_60%)]" />
 
-        <div className="relative z-10 max-w-md px-12 text-white animate-fade-in">
-          <div className="mb-8 flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm">
-              <Sparkles className="h-6 w-6" />
+        <div className="relative z-10 text-primary-foreground">
+          <div className="mb-6 flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">
+              <Utensils className="h-5 w-5" />
             </div>
-            <span className="text-2xl font-bold tracking-tight">Twiggy Genie</span>
+            <span className="text-xl font-bold">Twiggy</span>
           </div>
-          <h1 className="text-4xl font-bold leading-tight tracking-tight">
-            Personalized
-            <br />
-            just for you
+          <h1 className="text-3xl font-bold leading-tight mb-3">
+            Set up once, order perfectly every time.
           </h1>
-          <p className="mt-4 text-lg text-white/80 leading-relaxed">
-            Tell us your dietary preferences and we&apos;ll curate a food
-            experience that&apos;s uniquely yours.
+          <p className="text-primary-foreground/70 leading-relaxed">
+            Your diet and allergens are enforced automatically — Genie won&apos;t
+            let anything slip through.
           </p>
 
           <div className="mt-10 space-y-3">
             {[
               { icon: Leaf, text: "Respects your diet" },
-              { icon: Shield, text: "Allergen-aware ordering" },
+              { icon: Shield, text: "Blocks your allergens" },
               { icon: MapPin, text: "Delivers to your door" },
             ].map(({ icon: Icon, text }) => (
-              <div key={text} className="flex items-center gap-3 text-white/90">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm">
+              <div key={text} className="flex items-center gap-3 text-primary-foreground/90">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
                   <Icon className="h-4 w-4" />
                 </div>
                 <span className="text-sm font-medium">{text}</span>
@@ -119,23 +114,22 @@ export default function SignupPage() {
 
       {/* Form panel */}
       <div className="flex w-full items-start justify-center overflow-y-auto px-6 py-10 lg:w-7/12">
-        <div className="w-full max-w-lg animate-slide-up">
+        <div className="w-full max-w-lg">
           {/* Mobile logo */}
           <div className="mb-6 flex items-center gap-2 lg:hidden">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <Sparkles className="h-5 w-5" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Utensils className="h-4.5 w-4.5" />
             </div>
-            <span className="text-xl font-bold tracking-tight">Twiggy Genie</span>
+            <span className="text-lg font-bold">Twiggy</span>
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight">Create your account</h2>
           <p className="mt-1.5 text-muted-foreground">
-            Set up your profile and food preferences
+            Set up your profile and preferences
           </p>
 
-          {/* Error banner */}
           {error && (
-            <div className="mt-5 flex items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive animate-scale-in">
+            <div className="mt-5 flex items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
               <AlertCircle className="h-4 w-4 shrink-0" />
               {error}
             </div>
@@ -144,8 +138,8 @@ export default function SignupPage() {
           <form onSubmit={handleSubmit} className="mt-8 space-y-8">
             {/* ── Section: Basic info ── */}
             <fieldset className="space-y-4">
-              <legend className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Account details
+              <legend className="text-sm font-semibold text-muted-foreground mb-1">
+                Account
               </legend>
 
               {/* Name */}
@@ -220,8 +214,8 @@ export default function SignupPage() {
 
             {/* ── Section: Location ── */}
             <fieldset className="space-y-4">
-              <legend className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Delivery info
+              <legend className="text-sm font-semibold text-muted-foreground mb-1">
+                Delivery
               </legend>
 
               {/* City */}
@@ -270,8 +264,8 @@ export default function SignupPage() {
 
             {/* ── Section: Preferences ── */}
             <fieldset className="space-y-5">
-              <legend className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Food preferences
+              <legend className="text-sm font-semibold text-muted-foreground mb-1">
+                Preferences
               </legend>
 
               {/* Diet cards */}
@@ -357,10 +351,7 @@ export default function SignupPage() {
                   <span className="h-1.5 w-1.5 rounded-full bg-current typing-dot" />
                 </span>
               ) : (
-                <>
-                  Create account
-                  <ArrowRight className="h-4 w-4" />
-                </>
+                "Create account"
               )}
             </button>
           </form>

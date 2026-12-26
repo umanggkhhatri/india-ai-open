@@ -15,7 +15,7 @@ import { DefaultChatTransport } from "ai";
 import {
   Send,
   ShoppingCart,
-  Sparkles,
+  Utensils as BrandIcon,
   LogOut,
   X,
   Minus,
@@ -257,7 +257,7 @@ export default function ChatPage() {
       <div className="h-full flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center animate-pulse">
-            <Sparkles className="w-6 h-6 text-primary" />
+            <BrandIcon className="w-6 h-6 text-primary" />
           </div>
           <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
         </div>
@@ -274,8 +274,8 @@ export default function ChatPage() {
         <div className="max-w-6xl mx-auto flex items-center justify-between px-4 h-14">
           {/* Brand */}
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-sm">
-              <Sparkles className="w-4 h-4 text-primary-foreground" />
+            <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center">
+              <BrandIcon className="w-4 h-4 text-primary-foreground" />
             </div>
             <span className="font-bold text-base tracking-tight">Genie</span>
             <span className="hidden sm:inline-flex text-[11px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
@@ -481,10 +481,10 @@ function EmptyState({
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center animate-fade-in">
       {/* Illustration */}
       <div className="relative mb-8">
-        <div className="w-24 h-24 rounded-[28px] bg-gradient-to-br from-primary/20 via-primary/10 to-accent flex items-center justify-center">
-          <Sparkles className="w-11 h-11 text-primary" />
+        <div className="w-24 h-24 rounded-[28px] bg-muted flex items-center justify-center">
+          <BrandIcon className="w-11 h-11 text-primary" />
         </div>
-        <div className="absolute -bottom-1.5 -right-1.5 w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-md">
+        <div className="absolute -bottom-1.5 -right-1.5 w-9 h-9 rounded-xl bg-primary flex items-center justify-center">
           <UtensilsCrossed className="w-4 h-4 text-primary-foreground" />
         </div>
       </div>
@@ -664,7 +664,7 @@ function ToolCallCard({ tool }: { tool: ToolInvocation }) {
   const [expanded, setExpanded] = useState(false);
   const meta = TOOL_LABELS[tool.toolName] || {
     label: tool.toolName,
-    icon: <Sparkles className="w-3.5 h-3.5" />,
+    icon: <CircleDot className="w-3.5 h-3.5" />,
   };
   const isDone = tool.state === "result";
 
