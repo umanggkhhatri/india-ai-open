@@ -33,7 +33,7 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-dvh">
       {/* Brand panel */}
-      <div className="hidden lg:flex lg:w-5/12 relative overflow-hidden items-end bg-primary p-12">
+      <div className="hidden lg:flex lg:w-5/12 sticky top-0 h-screen overflow-hidden items-center justify-center bg-primary p-12">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.08)_0%,transparent_60%)]" />
         <div className="relative z-10 text-primary-foreground">
           <div className="mb-6 flex items-center gap-2.5">
@@ -52,7 +52,7 @@ export default function LoginPage() {
       </div>
 
       {/* Form */}
-      <div className="flex w-full items-center justify-center px-6 py-12 lg:w-7/12">
+      <div className="flex w-full items-center justify-center overflow-y-auto px-6 py-12 lg:w-7/12">
         <div className="w-full max-w-md">
           {/* Mobile logo */}
           <div className="mb-8 flex items-center gap-2 lg:hidden">
